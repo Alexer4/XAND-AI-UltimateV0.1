@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  profileType     String   @default("general") // "deficiencia_intelectual", "altas_habilidades", "general"
+  dateOfBirth     String?
+  school          String?
+  grade           String?
+  goals           String   @default("[]") // JSON array
+  preferences     String   @default("{}") // JSON object
+  learningInsights String  @default("null") // JSON: { insights, otimizations, analyzedAt } from Xand Intelligence
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  checkIns        CheckIn[]
+  plans           Plan[]
+  activityLogs    ActivityLog[]
+}
+
+model CheckIn {
+  id              String   @id @default(cuid())
+  studentId       String
+  date            String   // YYYY-MM-DD format
+  sleep           Int      // 0-10
+  energy          Int      // 0-10
+  fatigue         Int      // 0-10
+  mood            Int      // 0-10
+  focusLevel      Int      // 0-10
+  stressLevel     Int      // 0-10
+  notes           String?
+  cognitiveState  String   @default("estavel") // baixo, estavel, elevado
+  physicalState   String   @default("normal") // fraco, normal, forte
+  emotionalState  String   @default("neutro") // negativo, neutro, positivo
+  createdAt       DateTime @default(now())
+
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, date])
+}
+
+model Plan {
+  id              String   @id @default(cuid())
+  studentId       String
+  date            String   // YYYY-MM-DD format
+  weekStartDate   String? // YYYY-MM-DD format for weekly plans
+  status          String   @default("active") // active, completed, cancelled
+  totalTasks      Int      @default(0)
+  completedTasks  Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tasks           PlanTask[]
+
+  @@index([studentId, date])
+}
+
+model PlanTask {
+  id              String   @id @default(cuid())
+  planId          String
+  title           String
+  description     String?
+  type            String   @default("study") // study, exercise, break, review, creative
+  difficulty      String   @default("medio") // facil, medio, dificil
+  scheduledStart  String?  // HH:MM format
+  scheduledEnd    String?  // HH:MM format
+  duration        Int      @default(30) // minutes
+  order           Int      @default(0)
+  status          String   @default("pending") // pending, in_progress, completed, skipped, paused
+  completedAt     String?
+  notes           String?
+  aiTip           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  plan            Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+}
+
+model ActivityLog {
+  id              String   @id @default(cuid())
+  studentId       String
+  planId          String?
+  taskId          String?
+  taskTitle       String?
+  action          String   // checkin, plan_generated, task_started, task_completed, task_paused, task_skipped, plan_adjusted, state_changed
+  details         String?
+  metadata        String?  // JSON string for additional data
+  createdAt       DateTime @default(now())
+
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+}
