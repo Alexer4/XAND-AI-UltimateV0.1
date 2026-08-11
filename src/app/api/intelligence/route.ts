@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { subDays, format } from "date-fns";
-import { geminiModel, isXandCoreAvailable } from "@/lib/gemini";
+import { generateContent, isXandCoreAvailable } from "@/lib/gemini";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // XAND INTELLIGENCE — Análise Longitudinal de Aprendizagem
@@ -72,7 +72,7 @@ async function collectStudentData(studentId: string) {
 
 function computeMetrics(
   checkIns: { sleep: number; energy: number; focusLevel: number; stressLevel: number; mood: number; fatigue: number }[],
-  activityLogs: { action: string; details?: string; metadata?: string; createdAt: Date }[]
+  activityLogs: { action: string; details?: string | null; metadata?: string | null; createdAt: Date }[]
 ): IntelligenceMetrics {
   // Check-in averages
   const totalCheckIns = checkIns.length;
@@ -124,7 +124,7 @@ function buildIntelligencePrompt(
   profileType: string,
   metrics: IntelligenceMetrics,
   checkIns: { date: string; sleep: number; energy: number; focusLevel: number; stressLevel: number; mood: number; fatigue: number; cognitiveState: string; physicalState: string; emotionalState: string }[],
-  activityLogs: { action: string; details?: string; createdAt: Date }[]
+  activityLogs: { action: string; details?: string | null; createdAt: Date }[]
 ): { system: string; user: string } {
   // Resumo cronológico dos check-ins
   const checkInSummary = checkIns.map((c) =>
@@ -273,20 +273,15 @@ async function analyzeWithGemini(
   profileType: string,
   metrics: IntelligenceMetrics,
   checkIns: { date: string; sleep: number; energy: number; focusLevel: number; stressLevel: number; mood: number; fatigue: number; cognitiveState: string; physicalState: string; emotionalState: string }[],
-  activityLogs: { action: string; details?: string; createdAt: Date }[]
+  activityLogs: { action: string; details?: string | null; createdAt: Date }[]
 ): Promise<GeminiIntelligenceResponse> {
-  if (!geminiModel) {
+  if (!isXandCoreAvailable()) {
     throw new Error("Gemini indisponível");
   }
 
   const { system, user } = buildIntelligencePrompt(profileType, metrics, checkIns, activityLogs);
 
-  const result = await geminiModel.generateContent([
-    { text: system },
-    { text: user },
-  ]);
-
-  const responseText = result.response.text();
+  const responseText = await generateContent(system, user);
 
   // Parse strict JSON
   let parsed: GeminiIntelligenceResponse;

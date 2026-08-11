@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { format } from "date-fns";
-import { geminiModel, isXandCoreAvailable } from "@/lib/gemini";
+import { generateContent, isXandCoreAvailable } from "@/lib/gemini";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // XAND EXECUTE — Motor de Execução em Tempo Real
@@ -114,7 +114,7 @@ async function generateAdaptiveIntervention(
   profileType: string,
   studentName: string
 ): Promise<string | null> {
-  if (!geminiModel || !isXandCoreAvailable()) {
+  if (!isXandCoreAvailable()) {
     // Fallback: intervenção genérica baseada no perfil
     if (profileType === "deficiencia_intelectual") {
       return `Vamos por partes! Pare por um momento, respire fundo. Agora, olhe novamente para o primeiro passo da tarefa "${taskTitle}" e tente fazer apenas essa primeira parte. Voce consegue!`;
@@ -133,12 +133,7 @@ async function generateAdaptiveIntervention(
       studentName
     );
 
-    const result = await geminiModel.generateContent([
-      { text: systemPrompt },
-      { text: userPrompt },
-    ]);
-
-    const responseText = result.response.text();
+    const responseText = await generateContent(systemPrompt, userPrompt);
 
     // Parsear JSON estrito: { "intervention": "..." }
     try {

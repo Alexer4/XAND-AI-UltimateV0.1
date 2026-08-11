@@ -77,7 +77,14 @@ function getProgressTrackColor(value: number, inverted = false): string {
 
 export function XandCheckin() {
   const { submitCheckIn, isLoading, checkIn, setView } = useXandStore();
-  const [values, setValues] = useState<Record<string, number>>({
+  const [values, setValues] = useState<{
+    sleep: number;
+    energy: number;
+    fatigue: number;
+    mood: number;
+    focusLevel: number;
+    stressLevel: number;
+  }>({
     sleep: 7,
     energy: 7,
     fatigue: 3,

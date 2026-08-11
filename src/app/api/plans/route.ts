@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { format, startOfWeek, addMinutes } from "date-fns";
-import { geminiModel, isXandCoreAvailable } from "@/lib/gemini";
+import { generateContent, isXandCoreAvailable } from "@/lib/gemini";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TIPOS E CONSTANTES
@@ -179,7 +179,7 @@ async function generateAIPlan(
     emotionalState: string;
   } | null
 ) {
-  if (!geminiModel) {
+  if (!isXandCoreAvailable()) {
     throw new Error("Xand Core indisponível: GOOGLE_API_KEY não configurada.");
   }
 
@@ -221,22 +221,17 @@ async function generateAIPlan(
     c.emotionalState,
     c.sleep,
     c.energy,
-    c.foco ?? c.focusLevel,
-    c.humor ?? c.mood,
-    c.estresse ?? c.stressLevel,
-    c.fadiga ?? c.fatigue,
+    c.focusLevel,
+    c.mood,
+    c.stressLevel,
+    c.fatigue,
     intelligenceInsights
   );
 
   const userPrompt = buildUserPrompt(profileLabel, hasLowEnergy);
 
   // 3. Chamada à API do Gemini
-  const result = await geminiModel.generateContent([
-    { text: systemPrompt },
-    { text: userPrompt },
-  ]);
-
-  const responseText = result.response.text();
+  const responseText = await generateContent(systemPrompt, userPrompt);
 
   // 4. Parsing do JSON retornado
   let aiTasks: XandTaskAI[];

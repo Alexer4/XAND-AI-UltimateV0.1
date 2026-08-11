@@ -250,7 +250,7 @@ export const useXandStore = create<XandStore>((set, get) => ({
                   insights: data.insights,
                   otimizacoes: data.otimizacoes,
                   analyzedAt: data.analyzedAt,
-                  periodo: data.metricas ? undefined : undefined,
+                  periodo: "7d",
                   source: data.source,
                   metricas: data.metricas,
                 },
